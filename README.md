@@ -179,8 +179,24 @@ Upstream: [mattpocock/skills](https://github.com/mattpocock/skills) (MIT License
 
 ```bash
 make bootstrap    # Install dependencies
+just setup        # 依存パッケージと Git フックをインストール
 just lint         # Run linting
+just test         # フックの回帰テストを実行
 ```
+
+Git フックは `lefthook.yml` で管理し、`pre-commit` でステージ済みファイルを検査します。
+修正されたファイルは確認して再ステージしてください。`commit-msg` では既存の処理でプラグインのバージョンを更新します。
+CI と `just lint` は同じ検査を全ファイルに実行します。
+Homebrew を使わない環境では mise、Python 3.11 以降、ShellCheck、jq を用意します。
+リポジトリのツール設定を確認して `mise trust`、`mise install` を実行します。
+続いて `mise exec -- npm install`、`mise exec -- npx --no-install lefthook install` を実行してください。
+`mise.toml` で Node.js と uv、`package.json` で Node 製検査ツールの直接依存の版を固定します。
+Python 製検査ツールの依存は `scripts/run-hook.py.lock` で固定します。
+Node 製検査ツールの推移依存は、旧構成と同じく固定せず、ロックファイルを生成しません。
+
+既存クローンも移行後に `just setup` を再実行し、旧フックを置き換えてください。
+`core.hooksPath` の設定がある環境では、フックの保存先を確認してから `mise exec -- npx --no-install lefthook install --force` を実行します。
+新しい worktree でも初回に `mise exec -- npm install` が必要です。依存がない場合、フックはエラーでコミットを止めます。
 
 ## Validation
 

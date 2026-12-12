@@ -669,7 +669,7 @@ PoC 作業ログサマリ:
 ```bash
 cd /Users/takeruooyama/workspace/tqer39/claude-code-marketplace/.claude/worktrees/ancient-giggling-quasar
 git add docs/superpowers/plans/2026-04-20-gh-skills-verification.md docs/superpowers/specs/2026-04-20-gh-skills-report.md
-pre-commit run --files docs/superpowers/plans/2026-04-20-gh-skills-verification.md docs/superpowers/specs/2026-04-20-gh-skills-report.md 2>&1 | tee /tmp/gh-skills-poc/logs/pre-commit.txt
+npx --no-install lefthook run pre-commit --file docs/superpowers/plans/2026-04-20-gh-skills-verification.md --file docs/superpowers/specs/2026-04-20-gh-skills-report.md 2>&1 | tee /tmp/gh-skills-poc/logs/lefthook.txt
 ```
 
 Expected: すべての hook が Passed。失敗した場合は指摘内容に従って修正し再実行。
