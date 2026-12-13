@@ -2,7 +2,7 @@
   "name": "claude-code-marketplace-tools",
   "private": true,
   "scripts": {
-    "lint": "lefthook run pre-commit --all-files --force --no-auto-install",
+    "lint": "lefthook run pre-commit --all-files --force --no-auto-install --no-stage-fixed",
     "test": "uv run --frozen --script scripts/run-hook.py --test"
   },
   "devDependencies": {

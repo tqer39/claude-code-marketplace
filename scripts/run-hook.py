@@ -4,6 +4,7 @@
 # ///
 """旧フックのファイル種別・除外条件と、修正時に失敗する動作を維持する。"""
 
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -36,6 +37,13 @@ COMMIT_MSG_HOOKS = (
     "markdownlint", "textlint", "shellcheck", "biome", "prettier", "renovate",
 )
 
+FIXING_HOOKS = {"end-of-file-fixer", "mixed-line-ending", "trailing-whitespace", "biome", "prettier"}
+
+
+def content_digest(filename):
+    with open(filename, "rb") as source:
+        return hashlib.file_digest(source, "sha256").digest()
+
 
 def select_files(name, candidates):
     types, pattern, _ = HOOKS[name]
@@ -57,7 +65,8 @@ def run_hook(name, candidates):
     if not files:
         return 0
     # フォーマッタの成功でも書き換えがあればコミットを止め、再ステージを求める。
-    before = {f: Path(f).read_bytes() for f in files if Path(f).is_file()}
+    # サイズ検査などの読み取り専用ジョブでは不要。修正ジョブも一定量ずつ読む。
+    before = {f: content_digest(f) for f in files if Path(f).is_file()} if name in FIXING_HOOKS else {}
     command = HOOKS[name][2]
     if command[0] not in (sys.executable, "shellcheck"):
         binary = Path(__file__).resolve().parent.parent / "node_modules" / ".bin" / command[0]
@@ -66,7 +75,7 @@ def run_hook(name, candidates):
             return 1
         command = [str(binary), *command[1:]]
     result = subprocess.run([*command, *files], check=False)
-    changed = [f for f, content in before.items() if Path(f).read_bytes() != content]
+    changed = [f for f, digest in before.items() if content_digest(f) != digest]
     if changed:
         print("修正されたファイルを確認して再ステージしてください: " + ", ".join(changed))
     return (128 - result.returncode if result.returncode < 0 else result.returncode) or bool(changed)

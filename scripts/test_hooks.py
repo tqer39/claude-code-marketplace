@@ -8,6 +8,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import tracemalloc
 import unittest
 from unittest.mock import patch
 
@@ -107,6 +108,20 @@ class HookTests(unittest.TestCase):
         subprocess.run(["git", "add", "--", name], check=True)
         self.assertNotEqual(hooks.run_hook("check-added-large-files", [name]), 0)
 
+    def test_large_file_check_uses_bounded_memory(self):
+        name = "large.bin"
+        with open(name, "wb") as source:
+            source.truncate(64 * 1024 * 1024)
+        subprocess.run(["git", "add", "--", name], check=True)
+        tracemalloc.start()
+        try:
+            result = hooks.run_hook("check-added-large-files", [name])
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertNotEqual(result, 0)
+        self.assertLess(peak, 8 * 1024 * 1024)
+
     def prepare_lefthook(self):
         config = (self.previous / "lefthook.yml").read_text()
         binary = self.previous / "node_modules/.bin/lefthook"
@@ -183,6 +198,24 @@ class HookTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(Path(name).read_bytes(), b"unstaged \n")
         self.assertEqual(subprocess.check_output(["git", "show", ":" + name]), b"staged\n")
+
+    def test_all_files_lint_checks_unstaged_contents(self):
+        name = self.write("partial.txt", b"original\n")
+        subprocess.run(["git", "add", "--", name], check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-qm", "初期化"], check=True)
+        self.write(name, b"Hello\n")
+        subprocess.run(["git", "add", "--", name], check=True)
+        self.write(name, b"World \n")
+        self.prepare_lefthook()
+        Path("node_modules").symlink_to(self.previous / "node_modules", target_is_directory=True)
+        self.write("package.json", (self.previous / "package.json").read_bytes())
+        self.write(".textlintrc", (self.previous / ".textlintrc").read_bytes())
+        result = subprocess.run(["npm", "run", "lint"], capture_output=True, text=True, check=False)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(Path(name).read_bytes(), b"World\n")
+        self.assertEqual(subprocess.check_output(["git", "show", ":" + name]), b"Hello\n")
+        result = subprocess.run(["npm", "run", "lint"], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_commit_message_bumps_plugin(self):
         name = self.write("plugins/demo/.claude-plugin/plugin.json", b'{"version":"1.2.3"}\n')
