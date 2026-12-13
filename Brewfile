@@ -1,2 +1,4 @@
 brew "jq"
-brew "prek"
+brew "just"
+brew "mise"
+brew "shellcheck"

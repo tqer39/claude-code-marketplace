@@ -250,3 +250,5 @@ $RECYCLE.BIN/
 
 ### Claude Code ###
 .claude/worktrees/
+
+node_modules/

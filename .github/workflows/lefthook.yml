@@ -1,0 +1,55 @@
+---
+name: lefthook
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lefthook:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: '0.13.14'
+      - name: 検査ツールをインストール
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck jq
+          npm install
+      - name: フックの回帰テスト
+        run: npm test
+      - name: 全ファイルを検査
+        run: npm run lint
+
+  workflow-result:
+    needs: [lefthook]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check workflow result
+        env:
+          RESULT: ${{ needs.lefthook.result }}
+        run: test "$RESULT" = success

@@ -27,3 +27,4 @@
 - Read existing code before writing new code
 - Run tests before and after changes
 - Commit messages: imperative mood, concise subject line
+- Git フックは `lefthook.yml` で管理し、変更前後に `just lint` と `just test` を実行する

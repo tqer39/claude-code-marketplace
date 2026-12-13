@@ -1,0 +1,42 @@
+# 検査順序と対象の選別は旧設定を維持する。自動修正は再ステージを求める。
+lefthook: mise exec -- npx --no-install lefthook
+source_dir: scripts
+
+pre-commit:
+  parallel: false
+  jobs:
+    - name: check-added-large-files
+      run: uv run --frozen --script scripts/run-hook.py check-added-large-files {staged_files}
+    - name: detect-aws-credentials
+      run: uv run --frozen --script scripts/run-hook.py detect-aws-credentials {staged_files}
+    - name: detect-private-key
+      run: uv run --frozen --script scripts/run-hook.py detect-private-key {staged_files}
+    - name: end-of-file-fixer
+      run: uv run --frozen --script scripts/run-hook.py end-of-file-fixer {staged_files}
+    - name: mixed-line-ending
+      run: uv run --frozen --script scripts/run-hook.py mixed-line-ending {staged_files}
+    - name: trailing-whitespace
+      run: uv run --frozen --script scripts/run-hook.py trailing-whitespace {staged_files}
+    - name: cspell
+      run: uv run --frozen --script scripts/run-hook.py cspell {staged_files}
+    - name: markdownlint
+      run: uv run --frozen --script scripts/run-hook.py markdownlint {staged_files}
+    - name: textlint
+      run: uv run --frozen --script scripts/run-hook.py textlint {staged_files}
+    - name: shellcheck
+      run: uv run --frozen --script scripts/run-hook.py shellcheck {staged_files}
+    - name: biome
+      run: uv run --frozen --script scripts/run-hook.py biome {staged_files}
+    - name: prettier
+      run: uv run --frozen --script scripts/run-hook.py prettier {staged_files}
+    - name: renovate
+      run: uv run --frozen --script scripts/run-hook.py renovate {staged_files}
+
+commit-msg:
+  jobs:
+    - name: check-commit-message
+      script: check-message.sh
+      runner: bash
+    - name: bump-plugin-version
+      script: bump-plugin-version.sh
+      runner: bash

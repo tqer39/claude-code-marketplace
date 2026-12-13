@@ -1,0 +1,11 @@
+[tools]
+node = "24.24.0"
+uv = "0.13.14"
+
+[tasks.lint]
+description = "全ファイルに Git フックの検査を実行"
+run = "npm run lint"
+
+[tasks.test]
+description = "Git フックの回帰テストを実行"
+run = "npm test"

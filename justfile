@@ -5,11 +5,18 @@ default:
 # Brewfile から依存パッケージをインストール
 install:
     brew bundle
+    mise trust
+    mise install
+    mise exec -- npm install
 
 # 環境セットアップ: 依存インストール + Git フックのインストール
 setup: install
-    prek install -t pre-commit -t commit-msg
+    mise exec -- npx --no-install lefthook install
 
-# prek を全ファイルに対して実行
+# ローカルと CI で同じ検査を全ファイルに対して実行
 lint:
-    prek run --all-files
+    mise run lint
+
+# ファイル選別とフックの失敗・修正動作を検証
+test:
+    mise run test
