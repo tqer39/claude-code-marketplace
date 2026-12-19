@@ -9,7 +9,7 @@
     "@biomejs/biome": "1.9.4",
     "cspell": "9.8.0",
     "lefthook": "2.3.2",
-    "markdownlint-cli2": "0.22.0",
+    "markdownlint-cli2": "0.24.2",
     "prettier": "3.10.2",
     "renovate": "43.129.0",
     "textlint": "15.8.0",
